@@ -48,7 +48,7 @@ var e=enemyAt(x,y);if(e){attack(e);if(gameOver)return;enemyTurn();render();retur
 player.x=x;player.y=y;var it=itemAt(x,y);if(it)pickup(it);
 if(player.x===stairs.x&&player.y===stairs.y){descend();return;}enemyTurn();render();dmTick();}
 function pickup(it){items=items.filter(function(i){return!(i.x===it.x&&i.y===it.y);});if(WEAPONS[it.name]){maybeEquip(it.name);return;}inventory.push(it.name);log("You pick up: "+it.name,"log-loot");dmLoot(it.name);renderInv();}
-function attack(e){var crit=Math.random()<.15,fd=(weaponRoll()+meleeBonus())*(crit?2:1);e.hp=Math.max(0,e.hp-fd);floatDmg(e.x,e.y,fd,crit?"#ffd060":"#fff");if(crit)shake();
+function attack(e){var crit=Math.random()<.15;e.lastCrit=crit;var fd=(weaponRoll()+meleeBonus())*(crit?2:1);e.hp=Math.max(0,e.hp-fd);floatDmg(e.x,e.y,fd,crit?"#ffd060":"#fff");if(crit)shake();
 if(weapon.trait==="drain"){player.hp=Math.min(player.maxHp,player.hp+2);}
 if(weapon.trait==="cleave"){var hd=Math.ceil(fd/2);for(var ci=0;ci<enemies.length;ci++){var o=enemies[ci];if(o!==e&&o.hp>0&&Math.abs(o.x-player.x)+Math.abs(o.y-player.y)===1){o.hp=Math.max(0,o.hp-hd);if(o.hp<=0)onKill(o);}}}
 if(e.hp<=0)onKill(e);

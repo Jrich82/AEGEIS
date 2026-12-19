@@ -28,6 +28,8 @@ var TIPS = {
   lowhp:   "Vitality is low. Get out of the red tiles, drink a vial (Q), or cast Ward (4) to heal — Rites feed your Corruption.",
   stairs:  "Stairs down. Step on them to descend — each descent restores some vitality. The Choirmaster waits on floor 5.",
   levelup: "Level up! Press 1, 2 or 3 (or click a choice) to decide how the Choir changes you.",
+  status:  "Nova chilled them — a chilled foe loses its next turn (❄). Nova again to Freeze it for two turns, then hit it to Shatter for double damage.",
+  reload:  "That shooter just fired and is reloading (…). Close the distance now, before it can shoot again.",
   corrupt: "Corruption climbs as you cast Rites and descend. Past 25, HERMES's words start to rot — switch TEXT to CLEAR in the top bar if you need to read them."
 };
 var _toastTimer = null;
@@ -50,6 +52,9 @@ function guideCheckTips(){
   for (var i=0;i<enemies.length;i++){ var e=enemies[i]; if (e.hp>0 && vis(e.x,e.y)){ guideTip("enemy"); break; } }
   for (var j=0;j<chests.length;j++){ var c=chests[j]; if (!c.opened && vis(c.x,c.y)){ guideTip("chest"); break; } }
   if (inventory.indexOf("Vial of Ichor")>=0) guideTip("vial");
+  for (var k=0;k<enemies.length;k++){ var f=enemies[k]; if (f.hp<=0 || !vis(f.x,f.y)) continue;
+    if (f.st && (f.st.chill>0 || f.st.frozen>0)) guideTip("status");
+    if (f.intent && f.intent.type==="reload") guideTip("reload"); }
   if (player.hp>0 && player.hp<=player.maxHp*0.5) guideTip("lowhp");
   if (stairs.x>=0 && vis(stairs.x,stairs.y)) guideTip("stairs");
   if (typeof choiceQueue!=="undefined" && choiceQueue.length) guideTip("levelup");

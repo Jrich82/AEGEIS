@@ -23,6 +23,7 @@ function clearLine(x1,y1,x2,y2){
 function computeIntent(e){
   var ai=e.ai||"chaser", d=Math.abs(e.x-player.x)+Math.abs(e.y-player.y);
   if (ai==="shooter"){
+    if (e.reload>0) return {type:"reload"};
     if (d>=2 && d<=4 && clearLine(e.x,e.y,player.x,player.y))
       return {type:"shoot",tx:player.x,ty:player.y,threat:[{x:player.x,y:player.y}]};
     if (d<=1) return {type:"move",away:true};
@@ -69,6 +70,12 @@ function executeIntent(e){
   if (it.type==="shoot"){
     if (player.x===it.tx&&player.y===it.ty){ hitPlayer(roll(e.dmg[0],e.dmg[1])+e.dmg[2],"The "+e.name+"'s shot finds you"); }
     else log("The "+e.name+" looses a bolt into empty dark.","log-move");
+    e.reload=1;
+    return;
+  }
+  if (it.type==="reload"){
+    e.reload=Math.max(0,(e.reload||0)-1);
+    log("The "+e.name+" draws static for another shot.","log-move");
     return;
   }
   if (it.type==="charge"){
@@ -86,6 +93,11 @@ function executeIntent(e){
   }
 }
 
+// Does this enemy lose its next turn? Used for both the telegraph and the turn
+// itself, so a stunned or frozen enemy never shows a red tile it won't act on.
+function willSkip(e){ return e.skip>0; }
+function consumeSkip(e){ e.skip--; log("The "+e.name+" is locked in static.","log-move"); }
+
 function combatEnemyTurn(){
   // boss splits at half health
   enemies.forEach(function(e){
@@ -96,7 +108,7 @@ function combatEnemyTurn(){
           enemies.push({x:fc.x,y:fc.y,name:"Choir-Thrall",symbol:"t",ai:"chaser",intent:null,color:"#9a8aba",hp:8,maxHp:8,dmg:[1,4,1]}); }
     }
   });
-  enemies.forEach(function(e){ if(e.hp<=0) return; if(e.skip>0){ e.skip--; log("The "+e.name+" is locked in static.","log-move"); return; } executeIntent(e); });
+  enemies.forEach(function(e){ if(e.hp<=0) return; if(willSkip(e)){ consumeSkip(e); e.intent=null; return; } executeIntent(e); });
   enemies.forEach(function(e){ if(e.hp>0) e.intent=null; });
 }
 
@@ -104,6 +116,7 @@ function threatTiles(){
   var set={};
   for (var i=0;i<enemies.length;i++){
     var e=enemies[i]; if(e.hp<=0||!visible.has(e.x+","+e.y)) continue;
+    if (willSkip(e)){ e.intent=null; continue; }
     if (!e.intent) e.intent=computeIntent(e);
     var th=e.intent.threat; if(th){ for(var j=0;j<th.length;j++) set[th[j].x+","+th[j].y]=1; }
   }
@@ -114,7 +127,9 @@ function threatTiles(){
 function floatDmg(gx,gy,txt,color){
   var fx=document.getElementById("fx"), mp=document.getElementById("map"); if(!fx||!mp) return;
   var s=document.createElement("div"); s.className="float";
-  s.style.left=(mp.offsetLeft+8+gx*23+3)+"px"; s.style.top=(mp.offsetTop+6+gy*23)+"px";
+  var t=mp.children[gy*N+gx], fr=fx.getBoundingClientRect();
+  if (t){ var r=t.getBoundingClientRect(); s.style.left=(r.left-fr.left+r.width/2-6)+"px"; s.style.top=(r.top-fr.top-2)+"px"; }
+  else { s.style.left=(mp.offsetLeft+8+gx*23+3)+"px"; s.style.top=(mp.offsetTop+6+gy*23)+"px"; }
   s.style.color=color||"#fff"; s.textContent=txt;
   fx.appendChild(s); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },650);
 }

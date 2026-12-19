@@ -6,11 +6,14 @@
 //   node tools/sim.js                 # 50 runs
 //   node tools/sim.js --runs 200      # more runs, steadier numbers
 //   node tools/sim.js --json          # machine-readable summary
+//   node tools/sim.js --smart         # bot also dodges red tiles and uses Nova/Ward
 //
 // The bot is deliberately naive: it walks the shortest path to the stairs,
 // attacks whatever is adjacent, drinks a vial under 35% vitality and always
 // takes the first level-up choice. It does NOT dodge telegraphs, so treat the
 // numbers as a floor for difficulty, and compare runs before/after a change.
+// --smart adds what a careful new player does: step off red tiles, Nova when
+// two or more foes are close, Ward when low with no vial.
 // Exits 1 if any page error was thrown.
 
 const path = require("path");
@@ -19,10 +22,11 @@ const { chromium } = require("playwright");
 const args = process.argv.slice(2);
 const RUNS = Number((args[args.indexOf("--runs") + 1]) || 50) || 50;
 const JSON_OUT = args.includes("--json");
+const SMART = args.includes("--smart");
 const MAX_STEPS = 3000;
 const url = "file://" + path.resolve(__dirname, "..", "index.html");
 
-const decide = () => {
+const decide = (smart) => {
   if (gameOver) return { over: true, depth, won: /ASCENDED/.test(document.getElementById("overlayTitle").innerText),
     cause: (GUIDE.lastHit && GUIDE.lastHit.hpAfter <= 0) ? GUIDE.lastHit.label.replace(/^The /, "").replace(/ (strikes|barrels into|finds|tears) you$|'s shot.*$/, "") : "environment" };
   if (choiceQueue.length) return { key: "1" };
@@ -30,6 +34,18 @@ const decide = () => {
   const adj = live.find(e => Math.abs(e.x - player.x) + Math.abs(e.y - player.y) === 1);
   if (player.hp < player.maxHp * 0.35 && inventory.indexOf("Vial of Ichor") >= 0) return { key: "q" };
   const dir = (dx, dy) => dx > 0 ? "ArrowRight" : dx < 0 ? "ArrowLeft" : dy > 0 ? "ArrowDown" : "ArrowUp";
+  if (smart) {
+    const TH = threatTiles(), threatened = (x, y) => !!TH[x + "," + y];
+    const near = live.filter(e => visible.has(e.x + "," + e.y) && Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= 3);
+    if (player.hp < player.maxHp * 0.4 && inventory.indexOf("Vial of Ichor") < 0 && corruption < 85) return { key: "4" };
+    if (near.length >= 2 && corruption < 75 && !near.every(e => e.st && (e.st.frozen > 0 || e.st.chill === 2))) return { key: "3" };
+    if (threatened(player.x, player.y)) {
+      const safe = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [player.x + dx, player.y + dy])
+        .filter(([x, y]) => !isWall(x, y) && !enemyAt(x, y) && !threatened(x, y));
+      if (safe.length) return { key: dir(safe[0][0] - player.x, safe[0][1] - player.y) };
+    }
+    if (adj && adj.st && adj.st.frozen > 0) return { key: dir(adj.x - player.x, adj.y - player.y) };
+  }
   if (adj) return { key: dir(adj.x - player.x, adj.y - player.y) };
   const tgt = stairs.x >= 0 ? stairs : live[0];
   if (!tgt) return { key: "e" };
@@ -62,7 +78,7 @@ const decide = () => {
     await page.waitForFunction(() => typeof player !== "undefined" && map.length > 0);
     let steps = 0, res = null;
     while (steps < MAX_STEPS) {
-      const s = await page.evaluate(decide);
+      const s = await page.evaluate(decide, SMART);
       if (s.over) { res = s; break; }
       await page.keyboard.press(s.key); steps++;
     }
@@ -85,7 +101,7 @@ const decide = () => {
   };
   if (JSON_OUT) console.log(JSON.stringify(summary, null, 2));
   else {
-    console.log(`AEGIS balance sim — ${RUNS} runs`);
+    console.log(`AEGIS balance sim — ${RUNS} runs` + (SMART ? " (smart bot)" : ""));
     console.log(`  wins:                ${summary.wins}`);
     console.log(`  deepest floor:       ` + Object.entries(summary.deepestFloor).map(([d, n]) => `F${d}:${n}`).join("  "));
     console.log(`  died within 10 steps: ${summary.diedWithin10Steps}`);
