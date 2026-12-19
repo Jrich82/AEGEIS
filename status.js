@@ -3,6 +3,8 @@
 //
 //   Chill   Nova hits chill a foe: it loses its next turn, then acts normally.
 //   Freeze  Nova a foe that is already Chilled: it loses its next two turns.
+//           A thawed foe resists the cold for 2 turns, Nova never extends a
+//           freeze, and the Choirmaster can be chilled but never frozen.
 //   Shatter Strike or Lance a Frozen foe: the hit lands twice and the ice breaks.
 //   Bleed   A critical melee hit opens a wound: 1 damage a turn for 3 turns.
 //   Burn    Standing in fire leaves a foe burning: 2 damage a turn for 2 turns.
@@ -21,8 +23,8 @@ willSkip = function(e){
 consumeSkip = function(e){
   var s = stOf(e); e._skipped = true;
   if (e.skip>0){ e.skip--; log("The "+e.name+" is locked in static.","log-move"); return; }
-  if (s.frozen>0){ s.frozen--; log("The "+e.name+" is frozen solid.","log-move"); return; }
-  if (s.chill===2){ s.chill=1; log("The "+e.name+" shudders, slowed by the chill.","log-move"); }
+  if (s.frozen>0){ s.frozen--; if (!s.frozen) s.thaw=2; log("The "+e.name+" is frozen solid.","log-move"); return; }
+  if (s.chill===2){ s.chill=1; if (e.isBoss) s.thaw=2; log("The "+e.name+" shudders, slowed by the chill.","log-move"); }
 };
 
 // ---- damage over time, at the start of the enemies' turn ----
@@ -39,13 +41,18 @@ var _stCET = combatEnemyTurn;
 combatEnemyTurn = function(){
   for (var i=0;i<enemies.length;i++){ enemies[i]._skipped=false; stTick(enemies[i]); if (gameOver) return; }
   _stCET();
-  for (var j=0;j<enemies.length;j++){ var s=stOf(enemies[j]); if (s.chill===1 && !enemies[j]._skipped) s.chill=0; }
+  for (var j=0;j<enemies.length;j++){ var s=stOf(enemies[j]); if (enemies[j]._skipped) continue; if (s.chill===1) s.chill=0; if (s.thaw>0) s.thaw--; }
 };
 
 // ---- sources ----
 function stChillOrFreeze(e){
   var s = stOf(e);
-  if (s.chill>0 || s.frozen>0){ s.chill=0; s.frozen=2; floatDmg(e.x,e.y,"FROZEN","#bfefff"); }
+  if (s.frozen>0) return;                                   // never extends a freeze
+  if (s.thaw>0){ floatDmg(e.x,e.y,"resists","#7aa"); return; }
+  if (s.chill>0){
+    if (e.isBoss){ floatDmg(e.x,e.y,"resists","#7aa"); return; }   // the Choirmaster won't freeze
+    s.chill=0; s.frozen=2; floatDmg(e.x,e.y,"FROZEN","#bfefff");
+  }
   else { s.chill=2; floatDmg(e.x,e.y,"chill","#8fd8ff"); }
   e.intent = null;
 }
