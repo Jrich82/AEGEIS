@@ -35,7 +35,13 @@ const decide = (smart) => {
   if (player.hp < player.maxHp * 0.35 && inventory.indexOf("Vial of Ichor") >= 0) return { key: "q" };
   const dir = (dx, dy) => dx > 0 ? "ArrowRight" : dx < 0 ? "ArrowLeft" : dy > 0 ? "ArrowDown" : "ArrowUp";
   if (smart) {
-    const TH = threatTiles(), threatened = (x, y) => !!TH[x + "," + y];
+    // loop guard: if we keep revisiting the same tiles, stop dodging for a while and push on
+    const H = window.__simHist || (window.__simHist = []);
+    H.push(player.x + "," + player.y + "," + depth); if (H.length > 12) H.shift();
+    const looping = H.filter(h => h === H[H.length - 1]).length >= 4;
+    if (looping) window.__simNoDodge = 6;
+    const noDodge = (window.__simNoDodge = Math.max(0, (window.__simNoDodge || 0) - 1)) > 0;
+    const TH = threatTiles(), threatened = (x, y) => !noDodge && !!TH[x + "," + y];
     const near = live.filter(e => visible.has(e.x + "," + e.y) && Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= 3);
     if (player.hp < player.maxHp * 0.4 && inventory.indexOf("Vial of Ichor") < 0 && corruption < 85) return { key: "4" };
     if (near.length >= 2 && corruption < 75 && !near.every(e => e.st && (e.st.frozen > 0 || e.st.chill === 2))) return { key: "3" };
