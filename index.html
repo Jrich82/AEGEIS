@@ -113,7 +113,12 @@ button:hover{background:#e63939}
 .overlay.victory h1{color:var(--neon);text-shadow:0 0 24px #006a6a}
 .overlay p{color:#888;margin-bottom:24px;max-width:420px}
 .overlay button{padding:12px 28px;font-size:14px;letter-spacing:2px}
-</style></head><body>
+</style><style>
+/* fit the board on shorter screens (e.g. 1280x800 laptops); scroll as a last resort */
+.map-panel{overflow-y:auto}
+.tile{width:min(26px,calc((100vh - 340px)/21));height:min(26px,calc((100vh - 340px)/21));font-size:min(18px,calc((100vh - 340px)/30))}
+</style>
+</head><body>
 <div class="header"><div class="title">AEGIS</div>
 <div class="status"><div><span class="dot"></span> HERMES LINKED</div>
 <div>CHROME: <span id="chromeVal">47</span>%</div>
