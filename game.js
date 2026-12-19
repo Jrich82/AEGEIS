@@ -17,8 +17,8 @@ return T[Math.floor(Math.random()*T.length)];}
 var CELLS=[{x:5,y:3},{x:15,y:3},{x:3,y:9},{x:17,y:9},{x:5,y:15},{x:15,y:15},{x:9,y:5},{x:11,y:11},{x:7,y:17},{x:13,y:17},{x:4,y:4},{x:16,y:4},{x:4,y:16},{x:16,y:16},{x:10,y:10},{x:9,y:9},{x:11,y:5},{x:5,y:11}];
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}}
 var LOOT=["Rusty Coin","Bone Shard","Faded Sigil","Corroded Key","Vial of Ichor"];
-function spawnEnemies(){enemies=[];var n=Math.min(6+depth*2,14);var p=spawnCells.slice();shuffle(p);var SAFE=6,far=p.filter(function(c){return Math.abs(c.x-player.x)+Math.abs(c.y-player.y)>SAFE;}),near=p.filter(function(c){return Math.abs(c.x-player.x)+Math.abs(c.y-player.y)<=SAFE;});p=far.concat(near);for(var i=0;i<n&&i<p.length;i++){var c=p[i],t=enemyType(),h=roll(t.hp[0],t.hp[1])+t.hp[2]+(depth-1)*2;var e={x:c.x,y:c.y,name:t.name,symbol:t.symbol,color:t.color,hp:h,maxHp:h,dmg:t.dmg.slice(),ai:aiFor(t.symbol),intent:null};if(depth>=2&&Math.random()<.15){e.elite=true;e.name="Elite "+e.name;e.hp=e.maxHp=h*2;e.dmg[2]+=2;}enemies.push(e);}}
-function spawnItems(){items=[];var p=spawnCells.filter(function(c){return!enemyAt(c.x,c.y);});shuffle(p);for(var i=0;i<4&&i<p.length;i++)items.push({x:p[i].x,y:p[i].y,name:LOOT[i%LOOT.length],symbol:"$"});}
+function spawnEnemies(){enemies=[];var n=depth===1?6:Math.min(6+depth*2,14),hard=0;var p=spawnCells.slice();shuffle(p);var SAFE=6,far=p.filter(function(c){return Math.abs(c.x-player.x)+Math.abs(c.y-player.y)>SAFE;}),near=p.filter(function(c){return Math.abs(c.x-player.x)+Math.abs(c.y-player.y)<=SAFE;});p=far.concat(near);for(var i=0;i<n&&i<p.length;i++){var c=p[i],t=enemyType();if(depth===1){var tries=0;while(hard>=1&&tries++<20&&/shooter|exploder/.test(aiFor(t.symbol)))t=enemyType();if(/shooter|exploder/.test(aiFor(t.symbol)))hard++;}var h=roll(t.hp[0],t.hp[1])+t.hp[2]+(depth-1)*2;var e={x:c.x,y:c.y,name:t.name,symbol:t.symbol,color:t.color,hp:h,maxHp:h,dmg:t.dmg.slice(),ai:aiFor(t.symbol),intent:null};if(depth>=2&&Math.random()<.15){e.elite=true;e.name="Elite "+e.name;e.hp=e.maxHp=h*2;e.dmg[2]+=2;}enemies.push(e);}}
+function spawnItems(){items=[];var p=spawnCells.filter(function(c){return!enemyAt(c.x,c.y);});shuffle(p);var L=LOOT.slice();shuffle(L);if(depth===1){L=L.filter(function(n){return n!=="Vial of Ichor";});L.unshift("Vial of Ichor");}for(var i=0;i<4&&i<p.length;i++)items.push({x:p[i].x,y:p[i].y,name:L[i%L.length],symbol:"$"});}
 function placeStairs(){stairs=farthestCell();}
 function spawnBoss(){var f=farthestCell();var hp=55+depth*6;enemies=[{x:f.x,y:f.y,name:"The Choirmaster",symbol:"C",color:"#dfe3ff",hp:hp,maxHp:hp,dmg:[2,6,2],isBoss:true,phase:0,ai:"chaser",intent:null}];dmSay(WORLD.bossAppears,"log-death");}
 function chestAt(x,y){return chests.find(function(c){return c.x===x&&c.y===y;});}
@@ -39,7 +39,7 @@ else if(st){t.classList.add("stairs");t.innerHTML=spr("stairs");t.title="Stairs 
 else if(v&&chestAt(x,y)){var ch=chestAt(x,y);t.classList.add("chest");t.innerHTML=spr(ch.opened?"chest_open":(ch.locked?"chest_locked":"chest"));t.title=ch.opened?"empty chest":(ch.locked?"locked chest":"chest");}
 else if(v&&it){t.classList.add("loot");t.innerHTML=spr("loot");t.title=it.name;}
 else{t.classList.add("floor");}
-if(v){var ld=Math.abs(x-player.x)+Math.abs(y-player.y);t.style.filter="brightness("+(ld<=1?1:ld<=2?.86:ld<=3?.72:ld<=4?.58:.46)+")";if(TH[x+","+y]&&!pl)t.classList.add("threat");}
+if(v){var ld=Math.abs(x-player.x)+Math.abs(y-player.y);t.style.filter="brightness("+(ld<=1?1.1:ld<=2?.97:ld<=3?.86:ld<=4?.76:.66)+")";if(TH[x+","+y]&&!pl)t.classList.add("threat");}
 else t.classList.add("memory");
 (function(a,b){t.onclick=function(){move(a,b);};})(x,y);c.appendChild(t);}
 renderInv();renderStats();}

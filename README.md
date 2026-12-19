@@ -34,6 +34,28 @@ Open `index.html` in any modern browser. Sound starts after your first keypress.
 `gear.js` equipment · `shroom.js` Hymncaps · `relics.js` usable relics · `sim.js` water/fire ·
 `world.js` lore · `dm.js` the HERMES narrator · `sprites.js` pixel art · `sound.js` synth audio ·
 `meta.js` meta-progression · `finale.js` the Recognition · `ui.js` keybindings ·
+`guide.js` controls card, contextual tips, enemy HP bars, death insight, readable-text toggle ·
 `GAME.md` design bible · `ROADMAP.md` research-driven roadmap
+
+## New players
+
+The first run opens a controls card (press **?** in the top bar to see it again). HERMES then
+teaches each mechanic the first time it matters: red tiles, attacking, chests, vials, stairs,
+level-ups and Corruption. The death screen says what killed you and what to try next.
+**TEXT: GLITCH / CLEAR** in the top bar keeps HERMES readable at high Corruption.
+
+## Balance testing
+
+`tools/sim.js` is a headless bot that plays the real game through the keyboard and reports
+how deep runs get, what kills them and whether anything threw an error.
+
+```bash
+npm i -D playwright && npx playwright install chromium   # once
+node tools/sim.js --runs 100
+```
+
+The bot walks to the stairs and fights what's adjacent but never dodges telegraphs, so use
+it to compare builds before and after a change rather than as an absolute difficulty score.
+It exits non-zero if the page throws.
 
 Built by Jon with Claude. The Choir is always listening.
